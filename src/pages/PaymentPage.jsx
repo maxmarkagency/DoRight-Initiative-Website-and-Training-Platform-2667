@@ -91,8 +91,11 @@ const PaymentPage = () => {
   const [customAmount, setCustomAmount] = useState('');
   const [isCustomAmount, setIsCustomAmount] = useState(false);
 
+  // Online (Paystack) payments are off unless an admin enables them in Settings.
+  const [onlinePaymentsEnabled, setOnlinePaymentsEnabled] = useState(false);
+
   // Payment channel: 'paystack' or 'transfer'
-  const [paymentChannel, setPaymentChannel] = useState('paystack');
+  const [paymentChannel, setPaymentChannel] = useState('transfer');
 
   // Form Fields
   const [formData, setFormData] = useState({
@@ -124,11 +127,17 @@ const PaymentPage = () => {
     supabase
       .from('site_settings')
       .select('setting_key, setting_value')
-      .in('setting_key', ['bank_name', 'account_name', 'account_number', 'contact_phone', 'contact_email'])
+      .in('setting_key', ['bank_name', 'account_name', 'account_number', 'contact_phone', 'contact_email', 'online_payments_enabled'])
       .then(({ data, error }) => {
         if (!error && data) {
           const loaded = {};
           data.forEach((item) => {
+            if (item.setting_key === 'online_payments_enabled') {
+              const enabled = item.setting_value === true || item.setting_value === 'true';
+              setOnlinePaymentsEnabled(enabled);
+              if (enabled) setPaymentChannel('paystack');
+              return;
+            }
             let val = item.setting_value;
             if (typeof val === 'string' && val.startsWith('"') && val.endsWith('"')) {
               val = val.slice(1, -1);
@@ -207,7 +216,7 @@ const PaymentPage = () => {
 
   // Trigger Paystack Payment
   const handlePaystackPayment = () => {
-    if (!validateForm()) return;
+    if (!onlinePaymentsEnabled || !validateForm()) return;
 
     setIsProcessing(true);
     setErrorMessage('');
@@ -627,7 +636,8 @@ const PaymentPage = () => {
                 </div>
               </div>
 
-              {/* Method Switcher Tabs */}
+              {/* Method Switcher Tabs (only when online payments are enabled) */}
+              {onlinePaymentsEnabled && (
               <div className="grid grid-cols-2 p-1 bg-gray-800/80 rounded-xl mb-6">
                 <button
                   type="button"
@@ -661,6 +671,7 @@ const PaymentPage = () => {
                   <span>Bank Transfer</span>
                 </button>
               </div>
+              )}
 
               {/* Error Display */}
               <AnimatePresence>
@@ -678,7 +689,7 @@ const PaymentPage = () => {
               </AnimatePresence>
 
               {/* Option A: Pay Online with Paystack */}
-              {paymentChannel === 'paystack' && (
+              {onlinePaymentsEnabled && paymentChannel === 'paystack' && (
                 <div className="space-y-4">
                   <div className="p-4 rounded-xl bg-gray-800/40 border border-gray-700/60 space-y-2.5">
                     <div className="flex items-center justify-between text-xs text-gray-300">
@@ -732,7 +743,7 @@ const PaymentPage = () => {
               )}
 
               {/* Option B: Direct Bank Transfer */}
-              {paymentChannel === 'transfer' && (
+              {(!onlinePaymentsEnabled || paymentChannel === 'transfer') && (
                 <div className="space-y-4">
                   {/* Official Bank Account Card */}
                   <div className="p-4 rounded-xl bg-gray-800/80 border border-yellow-400/30 space-y-3 relative overflow-hidden">
@@ -880,7 +891,7 @@ const PaymentPage = () => {
           </div>
 
           <div className="space-y-3">
-            {FAQS.map((faq, idx) => {
+            {FAQS.filter((faq) => onlinePaymentsEnabled || !faq.q.includes('online payment')).map((faq, idx) => {
               const isOpen = expandedFaq === idx;
               return (
                 <div

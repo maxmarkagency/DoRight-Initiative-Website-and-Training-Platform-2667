@@ -84,10 +84,10 @@ export const SUB_COMMITTEES_DATA = [
     name: 'Strategy Sub-Committee',
     shortName: 'Strategy & Alliances',
     icon: FiCompass,
-    accentColor: '#8B5CF6', // Purple
-    bgGradient: 'from-purple-50 to-fuchsia-50/50',
-    borderColor: 'border-purple-200',
-    tagColor: 'bg-purple-100 text-purple-800',
+    accentColor: '#475569', // Slate
+    bgGradient: 'from-slate-50 to-stone-50/50',
+    borderColor: 'border-slate-200',
+    tagColor: 'bg-slate-100 text-slate-800',
     whatsappLink: 'https://chat.whatsapp.com/DRAIStrategySubCommittee',
     description:
       'Leads organizational growth, institutional alliances, multi-state expansion, and high-level strategic events to scale our national presence.',

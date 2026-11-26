@@ -12,7 +12,7 @@ const { FiSave, FiLoader, FiCheck, FiFacebook, FiTwitter, FiInstagram, FiLinkedi
 // no admin UI to set them at all, only the hardcoded fallback text ever shows.
 const SETTING_KEYS = [
   'site_name', 'contact_email', 'contact_phone', 'contact_address', 'social_links',
-  'tier_whatsapp_links', 'allow_registration', 'maintenance_mode'
+  'tier_whatsapp_links', 'allow_registration', 'maintenance_mode', 'online_payments_enabled'
 ];
 
 const DEFAULT_SOCIAL_LINKS = { facebook: '', twitter: '', instagram: 'https://instagram.com/dorightng', linkedin: '', tiktok: '' };
@@ -31,7 +31,8 @@ const Settings = () => {
     social_links: DEFAULT_SOCIAL_LINKS,
     tier_whatsapp_links: DEFAULT_TIER_WHATSAPP_LINKS,
     allow_registration: true,
-    maintenance_mode: false
+    maintenance_mode: false,
+    online_payments_enabled: false
   });
   const [saveStatus, setSaveStatus] = useState('idle'); // idle, saving, saved
 
@@ -260,6 +261,22 @@ const Settings = () => {
               />
               <div className="relative w-11 h-6 bg-neutral-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
             </label>
+          ))}
+          {renderSettingRow("Online Payments (Paystack)", (
+            <div>
+              <label className="flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={values.online_payments_enabled === true || values.online_payments_enabled === 'true'}
+                  onChange={(e) => setValues({ ...values, online_payments_enabled: e.target.checked })}
+                  className="sr-only peer"
+                />
+                <div className="relative w-11 h-6 bg-neutral-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+              </label>
+              <p className="text-sm text-neutral-500 mt-2">
+                When off, the payment page only offers Direct Bank Transfer. Turn on to allow card/USSD payments via Paystack.
+              </p>
+            </div>
           ))}
           {renderSettingRow("Maintenance Mode", (
             <label className="flex items-center cursor-pointer">
