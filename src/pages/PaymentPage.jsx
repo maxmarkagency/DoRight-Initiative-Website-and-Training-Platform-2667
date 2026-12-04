@@ -85,11 +85,9 @@ const PaymentPage = () => {
   const activePurpose = PAYMENT_PURPOSES[activePurposeKey] || PAYMENT_PURPOSES.sponsorship;
 
   // Amount state
-  const initialAmount =
-    Number(queryParams.get('amount')) || activePurpose.defaultAmount;
-  const [selectedAmount, setSelectedAmount] = useState(initialAmount);
-  const [customAmount, setCustomAmount] = useState('');
-  const [isCustomAmount, setIsCustomAmount] = useState(false);
+  const [customAmount, setCustomAmount] = useState(
+    (queryParams.get('amount') || '').replace(/[^0-9]/g, '')
+  );
 
   // Online (Paystack) payments are off unless an admin enables them in Settings.
   const [onlinePaymentsEnabled, setOnlinePaymentsEnabled] = useState(false);
@@ -157,27 +155,13 @@ const PaymentPage = () => {
       });
   }, []);
 
-  // Update selected amount when purpose changes
   const handlePurposeChange = (key) => {
     setActivePurposeKey(key);
-    const purpose = PAYMENT_PURPOSES[key];
-    setIsCustomAmount(false);
-    setCustomAmount('');
-    setSelectedAmount(purpose.defaultAmount);
     setErrorMessage('');
   };
 
-  const handleAmountSelect = (amount) => {
-    setSelectedAmount(amount);
-    setIsCustomAmount(false);
-    setCustomAmount('');
-  };
-
   const handleCustomAmountChange = (e) => {
-    const rawVal = e.target.value.replace(/[^0-9]/g, '');
-    setCustomAmount(rawVal);
-    setIsCustomAmount(true);
-    setSelectedAmount(Number(rawVal) || 0);
+    setCustomAmount(e.target.value.replace(/[^0-9]/g, ''));
   };
 
   const handleInputChange = (e) => {
@@ -195,7 +179,7 @@ const PaymentPage = () => {
     setTimeout(() => setCopiedField(null), 2500);
   };
 
-  const finalAmount = isCustomAmount ? Number(customAmount) : Number(selectedAmount);
+  const finalAmount = Number(customAmount) || 0;
 
   // Validate form
   const validateForm = () => {
@@ -383,10 +367,10 @@ const PaymentPage = () => {
             className="lg:col-span-7 space-y-6"
           >
             {/* Step 1: Select Purpose Tabs */}
-            <div className="bg-gray-900/90 border border-gray-800 rounded-2xl p-5 sm:p-7 shadow-xl backdrop-blur-sm">
+            <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5 sm:p-7">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-semibold uppercase tracking-wider text-yellow-400">
-                  Step 1 • Choose Category
+                <span className="text-sm font-medium text-yellow-400">
+                  Step 1 · Choose category
                 </span>
                 <span className="text-xs text-neutral-400">Select payment reason</span>
               </div>
@@ -459,65 +443,40 @@ const PaymentPage = () => {
             </div>
 
             {/* Step 2: Select Amount */}
-            <div className="bg-gray-900/90 border border-gray-800 rounded-2xl p-5 sm:p-7 shadow-xl backdrop-blur-sm">
+            <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5 sm:p-7">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-semibold uppercase tracking-wider text-yellow-400">
-                  Step 2 • Select Amount
+                <span className="text-sm font-medium text-yellow-400">
+                  Step 2 · Enter amount
                 </span>
                 <span className="text-xs text-neutral-400">Currency: NGN (₦)</span>
               </div>
 
-              {/* Preset buttons */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
-                {activePurpose.presetAmounts.map((amt) => {
-                  const isSelected = !isCustomAmount && selectedAmount === amt;
-                  return (
-                    <button
-                      key={amt}
-                      type="button"
-                      onClick={() => handleAmountSelect(amt)}
-                      className={`py-3 px-4 rounded-xl font-semibold text-sm sm:text-base border transition-all duration-150 ${
-                        isSelected
-                          ? 'bg-yellow-400 text-black border-yellow-400 shadow-md shadow-yellow-400/20 font-bold scale-[1.02]'
-                          : 'bg-gray-800/80 text-white border-gray-700 hover:border-gray-500 hover:bg-gray-800'
-                      }`}
-                    >
-                      {formatCurrency(amt)}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Custom amount field */}
               <div>
-                <label className="block text-xs font-medium text-gray-300 mb-1.5">
-                  Or enter a custom amount (₦)
+                <label htmlFor="payment-amount" className="block text-xs font-medium text-gray-300 mb-1.5">
+                  Amount (₦) <span className="text-yellow-400">*</span>
                 </label>
                 <div className="relative rounded-xl shadow-sm">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-yellow-400 font-bold text-base">
                     ₦
                   </div>
                   <input
+                    id="payment-amount"
                     type="text"
                     inputMode="numeric"
                     placeholder="e.g. 75,000"
                     value={customAmount ? Number(customAmount).toLocaleString() : ''}
                     onChange={handleCustomAmountChange}
-                    className={`block w-full pl-9 pr-4 py-3 bg-gray-800/90 border text-white text-base rounded-xl focus:outline-none focus:ring-2 focus:ring-yellow-400 transition-all ${
-                      isCustomAmount
-                        ? 'border-yellow-400 ring-1 ring-yellow-400 bg-gray-800'
-                        : 'border-gray-700'
-                    }`}
+                    className="block w-full pl-9 pr-4 py-3 bg-gray-800/90 border border-gray-700 text-white text-base rounded-xl focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
                   />
                 </div>
               </div>
             </div>
 
             {/* Step 3: Payer / Contributor Details */}
-            <div className="bg-gray-900/90 border border-gray-800 rounded-2xl p-5 sm:p-7 shadow-xl backdrop-blur-sm space-y-4">
+            <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5 sm:p-7 space-y-4">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold uppercase tracking-wider text-yellow-400">
-                  Step 3 • Your Information
+                <span className="text-sm font-medium text-yellow-400">
+                  Step 3 · Your information
                 </span>
                 <span className="text-xs text-neutral-400">For receipt & confirmation</span>
               </div>
