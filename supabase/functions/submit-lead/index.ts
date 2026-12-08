@@ -118,7 +118,13 @@ Deno.serve(async (req) => {
 
     // Anti-bot check 2: Cloudflare Turnstile token validation
     const turnstileSecret = Deno.env.get("CLOUDFLARE_TURNSTILE_SECRET_KEY") || "1x0000000000000000000000000000000AA";
-    if (turnstileSecret && action !== "check_duplicate" && action !== "update_photo") {
+    const turnstileExemptActions = new Set([
+      "check_duplicate",
+      "update_photo",
+      "verify_tier3",
+      "join_subcommittee",
+    ]);
+    if (turnstileSecret && !turnstileExemptActions.has(action)) {
       if (!turnstileToken) {
         return new Response(
           JSON.stringify({ error: "Cloudflare Turnstile verification token required." }),
@@ -404,7 +410,7 @@ Deno.serve(async (req) => {
 
         // Trigger welcome/notification email to info@doright.ng and member
         try {
-          await fetch(`${supabaseUrl}/functions/v1/send-lead-welcome-email`, {
+          const emailRes = await fetch(`${supabaseUrl}/functions/v1/send-lead-welcome-email`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -421,6 +427,10 @@ Deno.serve(async (req) => {
               },
             }),
           });
+          if (!emailRes.ok) {
+            const errText = await emailRes.text();
+            console.warn("submit-lead: sub_committee notification email non-ok response", emailRes.status, errText);
+          }
         } catch (emailErr) {
           console.warn("submit-lead: sub_committee notification email error", emailErr);
         }
@@ -611,23 +621,34 @@ Deno.serve(async (req) => {
       insertedLead = data;
     }
 
-    // 4. Trigger Welcome Email (skipped for pending_review leads until an admin approves them)
-    if (insertedLead?.status !== "pending_review") {
-      try {
-        await fetch(`${supabaseUrl}/functions/v1/send-lead-welcome-email`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${serviceRoleKey}`,
+    // 4. Trigger Welcome / Inquiry Email + Admin Notification for all verified submissions
+    let emailDispatched = false;
+    let emailError: string | null = null;
+    try {
+      const emailRes = await fetch(`${supabaseUrl}/functions/v1/send-lead-welcome-email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${serviceRoleKey}`,
+        },
+        body: JSON.stringify({
+          type: "INSERT",
+          record: {
+            ...insertedLead,
+            ...(interest ? { interest } : {}),
+            ...(message ? { message } : {}),
           },
-          body: JSON.stringify({
-            type: "INSERT",
-            record: insertedLead,
-          }),
-        });
-      } catch (emailErr) {
-        console.error("submit-lead: background welcome email trigger failed", emailErr);
+        }),
+      });
+      if (!emailRes.ok) {
+        emailError = await emailRes.text();
+        console.error("submit-lead: welcome email dispatch failed", emailRes.status, emailError);
+      } else {
+        emailDispatched = true;
       }
+    } catch (emailErr: any) {
+      emailError = emailErr?.message || "Email dispatch network error";
+      console.error("submit-lead: background welcome email trigger failed", emailErr);
     }
 
     return new Response(
@@ -636,6 +657,8 @@ Deno.serve(async (req) => {
           ...insertedLead,
           photo_public_url: photoPublicUrl,
         },
+        email_dispatched: emailDispatched,
+        email_error: emailError,
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

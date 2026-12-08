@@ -89,7 +89,6 @@ export function websiteWelcomeEmail({
         To ensure a meaningful journey, all new members begin at <strong>Tier 1 (Personal Advocate)</strong>. As you actively engage over time, you will have the option of progressing sequentially through our advocacy tiers:
       </p>
 
-      {/* Tier 1 Card */}
       <div style="background-color: #eff6ff; border-left: 4px solid #005BBB; border-radius: 0 8px 8px 0; padding: 14px 18px; margin-bottom: 14px;">
         <div style="font-size: 14px; font-weight: bold; color: #005BBB; margin-bottom: 4px;">
           Tier 1: Personal Advocate (Default Entry Point)
@@ -101,7 +100,6 @@ export function websiteWelcomeEmail({
         </div>
       </div>
 
-      {/* Tier 2 Card */}
       <div style="background-color: #f3e8ff; border-left: 4px solid #6B46C1; border-radius: 0 8px 8px 0; padding: 14px 18px; margin-bottom: 14px;">
         <div style="font-size: 14px; font-weight: bold; color: #6B46C1; margin-bottom: 4px;">
           Tier 2: Movement Champion (Outreach & Mobilization)
@@ -113,7 +111,6 @@ export function websiteWelcomeEmail({
         </div>
       </div>
 
-      {/* Tier 3 Card */}
       <div style="background-color: #ecfdf5; border-left: 4px solid #047857; border-radius: 0 8px 8px 0; padding: 14px 18px; margin-bottom: 14px;">
         <div style="font-size: 14px; font-weight: bold; color: #047857; margin-bottom: 4px;">
           Tier 3: Strategic Leader (Operational & Sub-Committee Leadership)
@@ -130,7 +127,6 @@ export function websiteWelcomeEmail({
         Click on the below links to:
       </h3>
 
-      {/* WhatsApp Link Box */}
       <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 18px; margin-bottom: 16px;">
         <p style="font-size: 14px; color: #334155; margin: 0 0 10px; line-height: 1.55;">
           <strong>Join our WhatsApp Community</strong> where you will find a group of like minded individuals who are also committed to driving a lasting culture shift across society.
@@ -142,7 +138,6 @@ export function websiteWelcomeEmail({
         </div>
       </div>
 
-      {/* Advocate Card Box */}
       <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 18px; margin-bottom: 16px;">
         <p style="font-size: 14px; color: #334155; margin: 0 0 10px; line-height: 1.55;">
           <strong>Access your advocate card.</strong> This card is valid for 1 year. You can store this card on your device and can also print a hard copy if you prefer.

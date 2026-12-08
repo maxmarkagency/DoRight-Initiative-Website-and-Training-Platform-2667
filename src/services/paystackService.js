@@ -248,7 +248,13 @@ export const initializePaystackPayment = async ({
                 channel: 'paystack',
                 reference: paymentRecord.reference,
               },
-            }).catch((err) => console.warn('Payment acknowledgement email trigger warning:', err));
+            })
+              .then(({ data: emailData, error: emailErr }) => {
+                if (emailErr || emailData?.success === false) {
+                  console.warn('Payment acknowledgement email trigger warning:', emailErr || emailData);
+                }
+              })
+              .catch((err) => console.warn('Payment acknowledgement email trigger warning:', err));
           } catch (e) {
             // Non-blocking
           }
@@ -377,7 +383,13 @@ export const submitBankTransferNotification = async ({
         notes,
         reference,
       },
-    }).catch((err) => console.warn('Transfer notification email trigger warning:', err));
+    })
+      .then(({ data: emailData, error: emailErr }) => {
+        if (emailErr || emailData?.success === false) {
+          console.warn('Transfer notification email trigger warning:', emailErr || emailData);
+        }
+      })
+      .catch((err) => console.warn('Transfer notification email trigger warning:', err));
   } catch (e) {
     // Non-blocking
   }

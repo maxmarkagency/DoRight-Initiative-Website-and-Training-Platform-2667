@@ -146,7 +146,7 @@ Deno.serve(async (req: Request) => {
     if (!recipientEmail) {
       return new Response(JSON.stringify({ error: "Recipient email is missing" }), {
         status: 400,
-        headers: { "Content-Type": "application/json" },
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
@@ -559,7 +559,7 @@ Deno.serve(async (req: Request) => {
     if (!recipientEmail) {
       return new Response(JSON.stringify({ error: "Recipient email is missing" }), {
         status: 400,
-        headers: { "Content-Type": "application/json" },
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
@@ -617,20 +617,33 @@ Deno.serve(async (req: Request) => {
       ];
 
       const [userRes, adminRes] = await Promise.all(emailPromises);
+      let userError: string | null = null;
+      let adminError: string | null = null;
 
       if (!userRes.ok) {
-        const errText = await userRes.text();
-        console.error("send-lead-welcome-email: failed sending payment receipt to user via Resend", errText);
+        userError = await userRes.text();
+        console.error("send-lead-welcome-email: failed sending payment receipt to user via Resend", userError);
       }
       if (!adminRes.ok) {
-        const errText = await adminRes.text();
-        console.error("send-lead-welcome-email: failed sending payment notice to info@doright.ng via Resend", errText);
+        adminError = await adminRes.text();
+        console.error("send-lead-welcome-email: failed sending payment notice to info@doright.ng via Resend", adminError);
       }
 
-      return new Response(JSON.stringify({ success: true, recipient: recipientEmail, adminRecipients }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({
+          success: !userError,
+          recipient: recipientEmail,
+          adminRecipients,
+          user_status: userRes.status,
+          user_error: userError,
+          admin_status: adminRes.status,
+          admin_error: adminError,
+        }),
+        {
+          status: userError ? 500 : 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     } catch (err: any) {
       console.error("send-lead-welcome-email: error sending donation acknowledgement email", err);
       return new Response(JSON.stringify({ error: "Failed to send email", details: err?.message }), {

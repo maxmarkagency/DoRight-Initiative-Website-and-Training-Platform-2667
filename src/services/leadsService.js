@@ -418,7 +418,13 @@ export const submitLead = async ({ fullName, email, phone, interest, message, su
           interest
         }
       }
-    }).catch((err) => console.warn('Welcome email trigger warning:', err));
+    })
+      .then(({ data: emailData, error: emailErr }) => {
+        if (emailErr || emailData?.success === false) {
+          console.warn('Welcome email trigger warning:', emailErr || emailData);
+        }
+      })
+      .catch((err) => console.warn('Welcome email trigger warning:', err));
   } catch (e) {
     // Non-blocking
   }
@@ -670,9 +676,12 @@ export const approveLead = async (lead) => {
   if (error) throw error;
 
   try {
-    await supabase.functions.invoke('send-lead-welcome-email', {
+    const { data: emailData, error: emailErr } = await supabase.functions.invoke('send-lead-welcome-email', {
       body: { type: 'INSERT', record: data }
     });
+    if (emailErr || emailData?.success === false) {
+      console.warn('Welcome email trigger warning on approval:', emailErr || emailData);
+    }
   } catch (err) {
     console.warn('Welcome email trigger warning on approval:', err);
   }
@@ -783,9 +792,12 @@ export const approveLeads = async (leadsToApprove) => {
   // Dispatch welcome emails
   for (const lead of leadsToApprove) {
     try {
-      await supabase.functions.invoke('send-lead-welcome-email', {
+      const { data: emailData, error: emailErr } = await supabase.functions.invoke('send-lead-welcome-email', {
         body: { type: 'INSERT', record: { ...lead, status: 'active' } }
       });
+      if (emailErr || emailData?.success === false) {
+        console.warn('Batch welcome email trigger warning for lead:', lead.id, emailErr || emailData);
+      }
     } catch (err) {
       console.warn('Batch welcome email trigger warning for lead:', lead.id, err);
     }

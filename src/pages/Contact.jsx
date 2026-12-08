@@ -86,27 +86,31 @@ const ContactForm = ({ successHeading, successText }) => {
       };
 
       // 1. Record lead to database
-      try {
-        await supabase.from('leads').insert(leadPayload);
-      } catch (dbErr) {
-        console.warn('Could not insert contact lead to database:', dbErr);
+      const { error: dbError } = await supabase.from('leads').insert(leadPayload);
+      if (dbError) {
+        console.warn('Could not insert contact lead to database:', dbError);
       }
 
       // 2. Dispatch instant notification to info@doright.ng and user auto-reply
-      try {
-        await supabase.functions.invoke('send-lead-welcome-email', {
-          body: {
-            type: 'INSERT',
-            source: 'contact_page',
-            record: {
-              ...leadPayload,
-              subject: trimmedSubject,
-              message: trimmedMessage,
-            },
+      const { data: fnData, error: fnError } = await supabase.functions.invoke('send-lead-welcome-email', {
+        body: {
+          type: 'INSERT',
+          source: 'contact_page',
+          record: {
+            ...leadPayload,
+            subject: trimmedSubject,
+            message: trimmedMessage,
           },
-        });
-      } catch (fnErr) {
-        console.warn('send-lead-welcome-email contact trigger warning:', fnErr);
+        },
+      });
+
+      if (fnError || fnData?.success === false) {
+        console.error('send-lead-welcome-email contact trigger failed:', fnError || fnData);
+        setIsSending(false);
+        setContactError('Your message could not be delivered right now. Please try again or email info@doright.ng directly.');
+        setTurnstileToken('');
+        turnstileRef.current?.reset();
+        return;
       }
 
       setIsSending(false);
